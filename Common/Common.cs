@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using StbImageSharp;
 using UnityEngine;
 
 namespace Daky
@@ -29,13 +30,33 @@ namespace Daky
             return memStream.ToArray();
         }
 
-        public static Sprite SpriteFromAssembly(string namespace_, string filename, int width = 512, int height = 512)
+        public static Texture2D? TextureFromImageBytes(byte[] encodedImage)
         {
-            var bytes = BytesFromAssembly(namespace_, filename);
-            var texture = new Texture2D(512, 512, TextureFormat.RGBA32, false);
-            texture.LoadImage(bytes);
-            return Sprite.Create(texture, new Rect(0, 0, width, height), new Vector2(0, 0));
+            var image = ImageResult.FromMemory(encodedImage, ColorComponents.RedGreenBlueAlpha);
+            if (image?.Data == null) return null;
+
+            var texture = new Texture2D(image.Width, image.Height, TextureFormat.RGBA32, false);
+
+            // stb gives top-down rows, Unity raw texture data is bottom-up
+            var stride = image.Width * 4;
+            var pixels = new byte[image.Data.Length];
+            for (var y = 0; y < image.Height; ++y)
+                Buffer.BlockCopy(image.Data, y * stride, pixels, (image.Height - 1 - y) * stride, stride);
+
+            texture.LoadRawTextureData(pixels);
+            texture.Apply(updateMipmaps: false, makeNoLongerReadable: true);
+            return texture;
         }
+
+        public static Sprite SpriteFromAssembly(string namespace_, string filename)
+        {
+            var bytes = BytesFromAssembly(namespace_, filename)
+                ?? throw new FileNotFoundException($"missing embedded resource {namespace_}.{filename}");
+            var texture = TextureFromImageBytes(bytes)
+                ?? throw new InvalidDataException($"cannot decode {filename} as an image");
+            return Sprite.Create(texture, new Rect(0, 0, texture.width, texture.height), new Vector2(0, 0));
+        }
+
 
         public static PortableCameraSettingsHeader PortableCameraAddHeader(PortableCamera cam)
         {

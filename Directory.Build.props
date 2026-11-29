@@ -30,6 +30,36 @@
     <Compile Include="../Common/*.cs" />
     </ItemGroup>
 
+    <!-- ==== netstandard 2.1 facade (Unity 6 / CVR 2025+) =====================
+         The game's Managed assemblies (UnityEngine.ImageConversionModule and
+         friends) are now built against .NET Standard 2.1, while a net481 project
+         gets the 2.0 facade from the Framework targeting pack => CS1705
+         "uses 'netstandard, Version=2.1.0.0' which has a higher version".
+
+         Fix: use the 2.1 facade that ships with the game instead. Two rules:
+         * reference it from $(CVRPATH)\ChilloutVR_Data\Managed, never from
+           ManagedLibs: copy_and_nstrip_dll.bat deletes it there because
+           resolving it from that folder drags mscorlib along and breaks the build.
+         * ImplicitlyExpandNETStandardFacades=false so the SDK does not add the
+           Framework's 2.0 facade on top of ours (=> CS1703 duplicate).
+
+         Caveat: with the 2.1 facade present, Span<T>/ReadOnlySpan<T> forwarders
+         dead-end into the System.Memory shim (CS0518). This repo does not use
+         Span, but if a Unity overload only binds through Span (e.g.
+         Texture2D.LoadImage in Common/Common.cs), bind the byte[] overload via a
+         cached MethodInfo instead of letting Roslyn resolve it.
+    -->
+    <PropertyGroup>
+        <ImplicitlyExpandNETStandardFacades>false</ImplicitlyExpandNETStandardFacades>
+    </PropertyGroup>
+    <ItemGroup>
+        <Reference Include="netstandard">
+            <HintPath>$(CVRPATH)\ChilloutVR_Data\Managed\netstandard.dll</HintPath>
+            <Private>false</Private>
+            <SpecificVersion>false</SpecificVersion>
+        </Reference>
+    </ItemGroup>
+
 
     <ItemGroup>
     <Reference Include="0Harmony"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\0Harmony.dll</HintPath><Private>False</Private></Reference>
@@ -71,6 +101,7 @@
     <Reference Include="SALSA-LipSync"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\SALSA-LipSync.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="SALSA"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\SALSA.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="ShapesRuntime"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\ShapesRuntime.dll</HintPath><Private>False</Private></Reference>
+    <Reference Include="StbImageSharp"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\StbImageSharp.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="SteamAudioUnity"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\SteamAudioUnity.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="SteamVR"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\SteamVR.dll</HintPath><Private>False</Private></Reference>
     <Reference Include="SteamVR_Actions"><HintPath>$(MsBuildThisFileDirectory)\ManagedLibs\SteamVR_Actions.dll</HintPath><Private>False</Private></Reference>
