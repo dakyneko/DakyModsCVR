@@ -25,6 +25,7 @@ using AuthManager = ABI_RC.Core.Networking.AuthManager;
 using PortableCamera = ABI_RC.Systems.Camera.PortableCamera;
 using RefFlags = System.Reflection.BindingFlags;
 using Events = ABI_RC.Systems.Camera.Events;
+using ABI_RC.Systems.Camera.Pipeline;
 using AudioEffects = ABI_RC.Core.AudioEffects;
 using ABI_RC.Core.Networking.IO.Instancing;
 
@@ -83,9 +84,6 @@ namespace LagFreeScreenshots
             HarmonyInstance.Patch(
                 SymbolExtensions.GetMethodInfo(() => default(PortableCamera).Capture()),
                 new HarmonyMethod(AccessTools.Method(typeof(LagFreeScreenshotsMod), nameof(OnCapture))));
-            HarmonyInstance.Patch(
-                SymbolExtensions.GetMethodInfo(() => default(PortableCamera).ApplyPostMaterial(default(Material))),
-                new HarmonyMethod(AccessTools.Method(typeof(LagFreeScreenshotsMod), nameof(OnApplyPostMaterial))));
 
 
             ourSupportsWebP = WebpUtils.IsWebpSupported();
@@ -120,7 +118,7 @@ namespace LagFreeScreenshots
             return ScreenshotRotation.NoRotation;
         }
 
-        private static FieldInfo preImageTaken = null, postImageTaken = null, applyPostMaterial = null;
+        private static FieldInfo preImageTaken = null, postImageTaken = null;
 
         private static void CVRPreImageTaken(PortableCamera __instance)
         {
@@ -145,30 +143,13 @@ namespace LagFreeScreenshots
             f?.Invoke(__instance, new Events.PostImageTakenEventArgs());
         }
 
-        private static volatile bool catchApplyPostMaterial = false;
-        private static volatile List<Material> postMaterials = new();
-        private static void CVRApplyPostMaterial(PortableCamera __instance) {
-            // and raise event
-            applyPostMaterial ??= typeof(PortableCamera).GetField(nameof(PortableCamera.ProcessImageEvent), RefFlags.Static | RefFlags.NonPublic);
-            var f = applyPostMaterial?.GetValue(null) as EventHandler<Events.ProcessImageEventArgs>;
-            f?.Invoke(__instance, new Events.ProcessImageEventArgs());
-        }
-
-        private static bool OnApplyPostMaterial(PortableCamera __instance, Material mat)
-        {
-            if (!catchApplyPostMaterial) return true;
-
-            postMaterials.Add(mat);
-            return false;
-        }
-
         private static bool OnCapture(PortableCamera __instance) {
             if (!ourEnabled.Value)
                 return true;
 
             var camera = __instance._camera;
-            var resX = __instance.width;
-            var resY = __instance.height;
+            var resY = PortableCamera.GetCaptureHeight();
+            var resX = CaptureResolution.WidthFor(resY);
             var hasAlpha = camera.backgroundColor.a < 1 && camera.clearFlags == CameraClearFlags.SolidColor;
             
             ourMainThread = Thread.CurrentThread;
@@ -240,10 +221,7 @@ namespace LagFreeScreenshots
             var h = settings.Height;
 
             // keep the camera setup so we can later restore them (we need to change them a bit temporarily)
-            var oldCameraTarget = camera.targetTexture;
             var oldCameraFov = camera.fieldOfView;
-            var oldAllowMsaa = camera.allowMSAA;
-            var oldGraphicsMsaa = QualitySettings.antiAliasing;
 
             // make screenshot upside up by rotating camera just for the rendering
             var t = camera.transform;
@@ -279,37 +257,32 @@ namespace LagFreeScreenshots
                 settings.Height = h;
             }
 
-            var renderTexture = new RenderTexture(w, h, 24, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+            // Render through the game's own camera pipeline: it swaps in its capture target, keeps the
+            // culling masks / depth-of-field overrides consistent and runs every ICameraEffect 
             var maxMsaa = MaxMsaaCount(w, h);
-            renderTexture.antiAliasing = maxMsaa;
-
-            camera.targetTexture = renderTexture;
-            camera.allowMSAA = maxMsaa > 1;
-            QualitySettings.antiAliasing = maxMsaa;
-
-            camera.Render();
+            var request = new CameraRenderRequest
+            {
+                Width = w,
+                Height = h,
+                AntiAliasing = CaptureResolution.AntiAliasingFor(h, maxMsaa),
+            };
+            var captureTarget = __instance.Pipeline.Render(in request);
 
             // restore the camera as it was: previous settings
             if (camOrigRot != null)
                 t.rotation = camOrigRot.Value; // restore
 
-            camera.targetTexture = oldCameraTarget;
             camera.fieldOfView = oldCameraFov;
-            camera.allowMSAA = oldAllowMsaa;
-            QualitySettings.antiAliasing = oldGraphicsMsaa;
 
-            // apply PortableCamera effects mods, we need to catch their materials and we'll apply them ourself
-            catchApplyPostMaterial = true;
-            CVRApplyPostMaterial(__instance);
-            catchApplyPostMaterial = false;
-            if (postMaterials.Count > 0)
+            if (!captureTarget)
             {
-                logger.Msg($"Applying {postMaterials.Count} post-processing filters: {string.Join(", ", postMaterials.Select(m => m.name))}");
-                foreach (var m in postMaterials)
-                    // dangerous as we use same texture in and out, but it works
-                    UnityEngine.Graphics.Blit(renderTexture, renderTexture, m);
-                postMaterials.Clear();
+                logger.Warning($"Camera pipeline failed to render a {w}x{h} capture");
+                return (null, shotRotation);
             }
+
+            // need blit once because pipeline has own recycled target then read async
+            var renderTexture = RenderTexture.GetTemporary(w, h, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.Default);
+            UnityEngine.Graphics.Blit(captureTarget, renderTexture);
 
             return (renderTexture, shotRotation);
         }
@@ -377,14 +350,17 @@ namespace LagFreeScreenshots
 
             // pass settings by reference because we modify width+height for auto rotation
             var (renderTexture, rotationQuarters) = PrepareCameraAndRender(__instance, camera, ref settings);
-            
-            renderTexture.ResolveAntiAliasedSurface();
+            if (renderTexture == null)
+            {
+                logger.Warning("Screenshot aborted: nothing was rendered");
+                return;
+            }
+
             LfsApi.InvokeScreenshotTexture(renderTexture);
 
             var data = await CopyTextureBackToMainMemory(renderTexture, settings);
 
-            renderTexture.Release();
-            Object.Destroy(renderTexture);
+            RenderTexture.ReleaseTemporary(renderTexture);
 
             var getPath = LfsApi.MakeScreenshotFilePath ?? GetPath;
             var targetFile = getPath(settings);
