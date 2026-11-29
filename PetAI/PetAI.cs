@@ -9,6 +9,7 @@ using ABI_RC.Systems.GameEventSystem;
 using ABI_RC.Core.Player;
 using PetAI.Behaviors;
 using ABI.CCK.Components;
+using ABI_RC.Core.PropManagement;
 
 [assembly:MelonGame(null, "ChilloutVR")]
 [assembly:MelonInfo(typeof(PetAI.PetAIMod), "PetAI", "1.0.1", "daky", "https://github.com/dakyneko/DakyModsCVR")]
@@ -29,9 +30,10 @@ namespace PetAI
 			
             menu = new Menu();
 
-            CVRGameEventSystem.Spawnable.OnInstantiate.AddListener((ownerId, spawnable) =>
+            CVRGameEventSystem.Spawnable.OnPropSpawned.AddListener((string spawnedBy, PropSoul prop) =>
             {
-                if (ownerId != MetaPort.Instance.ownerId) return; // only own props
+                if (spawnedBy != MetaPort.Instance.ownerId) return; // only own props
+                if (!Props.TryGetSpawnable(prop.InstanceId, out var spawnable)) return;
                 var t = spawnable.transform.Find("PetAI_Agent"); // sentinel object
                 if (t == null) return;
 

@@ -57,7 +57,6 @@ public class FlyTo : Behavior
                 var toDestination = toTarget - stopDistance * direction;
                 var v = Mathf.Min(maxSpeed * Time.deltaTime, toDestination.magnitude);
                 pet.followObject.position += v * direction;
-                pet.spawnable.needsUpdate = true;
             }
 
             yield return null;

@@ -92,7 +92,6 @@ public class Follow : Behavior
             {
                 logger.Msg($"reachedConsecutive done = {reachedConsecutive}");
                 endReason = EndReason.reached;
-                pet.spawnable.needsUpdate = true; // one last update?
                 yield break;
             }
 
@@ -169,7 +168,6 @@ public class Follow : Behavior
             if (!reached)
             {
                 agent.destination = getTarget();
-                pet.spawnable.needsUpdate = true;
             }
             while (agent.pathPending) yield return null;
 
@@ -194,7 +192,6 @@ public class Follow : Behavior
                 var toDestination = toTarget - stopDistance * direction;
                 var v = Mathf.Min(maxSpeed * Time.deltaTime, toDestination.magnitude);
                 pet.followObject.position += v * direction;
-                pet.spawnable.needsUpdate = true;
             }
 
             yield return null;

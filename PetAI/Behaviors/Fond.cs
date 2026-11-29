@@ -74,7 +74,6 @@ public class Fond : Behavior
                     }
                     if ((pet.followObject.position - lapPosition.Value).magnitude >= 0.05f) // avoid jitter?
                         pet.followObject.position = lapPosition.Value;
-                    pet.spawnable.needsUpdate = true;
                     yield return null;
                 }
                 logger.Msg($"lap {target.name} no more available");
@@ -88,7 +87,6 @@ public class Fond : Behavior
                 pet.SetLookTargetSmooth(0.1f);
                 pet.SetFollowTargetWeight(0.9f); // stick to it
                 pet.lookObject.position = head.position;
-                pet.spawnable.needsUpdate = true;
 
                 var footL = animator.GetBoneTransform(HumanBodyBones.LeftFoot);
                 Vector3 nextPosition = footL.position + 0.1f * footL.up + 0.05f * -footL.forward;
@@ -125,7 +123,6 @@ public class Fond : Behavior
                             break;
                         case "armR":
                             pet.lookObject.position = head.position + 5f * head.forward; // look forward now
-                            pet.spawnable.needsUpdate = true;
                             break;
                     }
                     yield return null;
@@ -209,7 +206,6 @@ public class Fond : Behavior
             var dist = target.transform.position - lastTargetPosition;
             lastTargetPosition = target.transform.position;
             pet.followObject.position += dist; // stick on player even while they're moving
-            pet.spawnable.needsUpdate = true;
             // we can't use pet.transform.position but this is best we can do
             yield return null;
         }

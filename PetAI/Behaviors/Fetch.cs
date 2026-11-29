@@ -87,9 +87,6 @@ public class Fetch : Behavior
         while (follow.Step())
         {
             // TODO: this won't work with world props
-            // TODO: do we even need to set this since we're grabbing it?
-            if (spawnable != null)
-                spawnable.needsUpdate = true;
             yield return null;
         }
 

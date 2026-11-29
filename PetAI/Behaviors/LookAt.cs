@@ -33,7 +33,6 @@ public class LookAt : Behavior
         while (true)
         {
             pet.lookObject.position = getTarget();
-            pet.spawnable.needsUpdate = true;
             yield return null;
         }
     }
