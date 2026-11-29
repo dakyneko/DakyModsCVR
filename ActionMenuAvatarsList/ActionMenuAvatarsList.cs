@@ -30,7 +30,8 @@ namespace ActionMenuAvatarsList
                 {
                     name = modName,
                     icon = "../CVRTest/gfx/nav-avatars.svg",
-                    action = BuildCallbackMenu("avatars", () => ViewManager.Instance._avatars.Select(avatar => new MenuItem()
+                    // TODO: need fetch pages (here only first cached page)
+                    action = BuildCallbackMenu("avatars", () => ViewManager.Instance._avatarsPaged.Select(avatar => new MenuItem()
                     {
                         name = avatar.AvatarName,
                         icon = avatar.AvatarImageUrl,
@@ -46,7 +47,8 @@ namespace ActionMenuAvatarsList
                 {
                     name = "Props list", // TODO: separate mod?
                     icon = "../CVRTest/gfx/btn-props.svg",
-                    action = BuildCallbackMenu("props", () => ViewManager.Instance._spawneables
+                    // TODO: need fetch pages (here only first cached page)
+                    action = BuildCallbackMenu("props", () => ViewManager.Instance._spawnablesPaged
                         .Where(s => s.SpawnableId != "" && s.SpawnableName != "")
                         .Select(s => new MenuItem()
                     {

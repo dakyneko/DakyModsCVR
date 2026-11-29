@@ -1493,7 +1493,7 @@ namespace ActionMenu
         {
             var vr = MetaPort.Instance.isUsingVr;
             var scale = vr ? menuBaseSizeVr : menuBaseSizeDesktop; // TODO: experiment
-            var avatarScale = vr ? PlayerSetup.Instance.GetAvatarHeight() / 1.8f : 1f;
+            var avatarScale = vr ? PlayerSetup.Instance.AvatarHeight / 1.8f : 1f;
             menuTransform.localScale = scale * avatarScale * menuSize.Value * Vector3.one;
         }
 
