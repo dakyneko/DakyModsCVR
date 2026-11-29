@@ -17,7 +17,7 @@ using LfsApi = LagFreeScreenshots.API.LfsApi;
 using PortableCamera = ABI_RC.Systems.Camera.PortableCamera;
 
 [assembly: MelonGame(null, "ChilloutVR")]
-[assembly: MelonInfo(typeof(CameraInstants.CameraInstantsMod), "CameraInstants", "2.1.0", "daky", "https://github.com/dakyneko/DakyModsCVR")]
+[assembly: MelonInfo(typeof(CameraInstants.CameraInstantsMod), "CameraInstants", "2.1.1", "daky", "https://github.com/dakyneko/DakyModsCVR")]
 [assembly:MelonAdditionalDependencies("LagFreeScreenshots")]
 [assembly:MelonOptionalDependencies("libwebpwrapper",
     // just to silent MelonLoader warnings, those are dependencies of AssetsTools, it works anyway
@@ -50,7 +50,7 @@ public class CameraInstantsMod : MelonMod
         uploadUsername = category.CreateEntry("UploadUserName", "", "CCK Username", "Necessary for instants props");
         uploadKey = category.CreateEntry("UploadKey", "", "CCK Key", "Necessary for instants props");
         uploadMaxSize = category.CreateEntry("UploadMaxSize", -1, "Max upload size", "Resize the largest dimension of the image before upload (0 or negative means disabled)");
-        maxInstantProps = category.CreateEntry("MaxInstantProps", 0, "Max instant props", "Once this many instant props are uploaded, replace the oldest one instead of uploading a new prop (0 or negative means only when your account prop limit is reached)");
+        maxInstantProps = category.CreateEntry("MaxInstantProps", 0, "Max instant props", "Limits how many instant props are stored by recycling old ones, unless it's 0 = disabled.");
         // TODO: should listen to events on myInstantsEnabled change and add/rem listener instead
         LfsApi.OnScreenshotTexture += OnScreenshotTexture;
         LfsApi.OnScreenshotSavedV2 += OnScreenshotSaved;
@@ -95,7 +95,7 @@ public class CameraInstantsMod : MelonMod
         return new UploadTask()
         {
             propName = propName ?? ("Picture " + DateTime.Now.ToString("dd MMM, HH:mm:ss")),
-            propDesc = $"unattended instants upload\n{ManagedPropMarker}: it may be replaced by newer pictures, remove this line to keep it.",
+            propDesc = $"{ManagedPropMarker}: it may be replaced by newer pictures, remove this line to keep it.",
             username = uploadUsername.Value,
             key = uploadKey.Value,
         };

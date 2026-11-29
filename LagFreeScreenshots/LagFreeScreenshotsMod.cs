@@ -29,7 +29,7 @@ using ABI_RC.Systems.Camera.Pipeline;
 using AudioEffects = ABI_RC.Core.AudioEffects;
 using ABI_RC.Core.Networking.IO.Instancing;
 
-[assembly:MelonInfo(typeof(LagFreeScreenshotsMod), "Lag Free Screenshots", "2.2.6", "Daky", "https://github.com/dakyneko/DakyModsCVR")]
+[assembly:MelonInfo(typeof(LagFreeScreenshotsMod), "Lag Free Screenshots", "2.2.7", "Daky", "https://github.com/dakyneko/DakyModsCVR")]
 [assembly:MelonGame(null, "ChilloutVR")]
 [assembly:MelonOptionalDependencies("libwebpwrapper", "BTKUILib")]
 

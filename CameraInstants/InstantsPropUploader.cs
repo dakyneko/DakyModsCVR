@@ -46,7 +46,7 @@ public class InstantsPropUploader
     private static async Task<JObject> GetCckData(UploadTask upload, string path)
     {
         var client = GetClient(upload);
-        var req = await client.GetAsync($"https://api.abinteractive.net/2/cck/{path}");
+        var req = await client.GetAsync("https://api.abinteractive.net/2/cck/"+ path);
         if (req.StatusCode != HttpStatusCode.OK) throw new Exception($"API error on cck/{path}: {req}");
         var j = JsonConvert.DeserializeObject(await req.Content.ReadAsStringAsync()) as JObject;
         return j?.GetValue("Data", StringComparison.OrdinalIgnoreCase) as JObject

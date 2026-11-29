@@ -6,7 +6,7 @@ using ABI_RC.Core.EventSystem;
 using ABI_RC.Core.Player;
 
 [assembly:MelonGame(null, "ChilloutVR")]
-[assembly:MelonInfo(typeof(ActionMenuAvatarsList.ActionMenuAvatarsListMod), "ActionMenuAvatarsList", "1.0.0", "daky", "https://github.com/dakyneko/DakyModsCVR")]
+[assembly:MelonInfo(typeof(ActionMenuAvatarsList.ActionMenuAvatarsListMod), "ActionMenuAvatarsList", "1.0.1", "daky", "https://github.com/dakyneko/DakyModsCVR")]
 [assembly: MelonAdditionalDependencies("ActionMenu")]
 
 namespace ActionMenuAvatarsList
