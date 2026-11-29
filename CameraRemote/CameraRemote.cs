@@ -59,7 +59,7 @@ namespace CameraRemote
 
         public RemoteControl() => _icon = SpriteFromAssembly(this.GetType().Namespace, "img_431709.png");
 
-        public string GetModName(string language) => "Remote Control";
+        public string GetModName() => "Remote Control";
         public Sprite GetModImage() => _icon;
         public int GetSortingOrder() => 10;
         public bool ActiveIsOrange() => false;

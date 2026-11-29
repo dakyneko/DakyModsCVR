@@ -78,7 +78,7 @@ namespace CameraStar
         private Transform _sideButtonParent;
 
         public CameraLocker() => _icon = SpriteFromAssembly(this.GetType().Namespace, "locker.png");
-        public string GetModName(string language) => "Lock";
+        public string GetModName() => "Lock";
         public Sprite GetModImage() => _icon;
         public int GetSortingOrder() => 42;
         public bool ActiveIsOrange() => false;
@@ -124,7 +124,7 @@ namespace CameraStar
         private Sprite _icon;
 
         public AlphaTransparency() => _icon = SpriteFromAssembly(this.GetType().Namespace, "opacity-512.png");
-        public string GetModName(string language) => "Alpha Transparency";
+        public string GetModName() => "Alpha Transparency";
         public Sprite GetModImage() => _icon;
         public int GetSortingOrder() => 40;
         public bool ActiveIsOrange() => false;

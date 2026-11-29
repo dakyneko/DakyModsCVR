@@ -63,11 +63,10 @@ namespace Daky
             var i = cam.@interface;
             // adapted from PortableCameraInterface.AddAndGetHeader
             GameObject spacerObject = UnityEngine.Object.Instantiate(cam.spacerPrefab, i.settingsContentRow);
-            GameObject gameObject = UnityEngine.Object.Instantiate(cam.settingsHeadingPrefab, i.settingsContentRow);
-            var component = gameObject.GetComponent<PortableCameraSettingsHeader>();
+            var component = UnityEngine.Object.Instantiate(cam.settingsHeadingPrefab, i.settingsContentRow);
             component.OriginType = "CameraStar";
             component.HeaderText.text = "Camera*";
-            component.headerObject = gameObject;
+            component.headerObject = component.gameObject;
             component.spacerObject = spacerObject;
             i.headers.Add(component);
             return component;
